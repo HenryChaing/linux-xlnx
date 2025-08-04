@@ -1,0 +1,1 @@
+obj-$(CONFIG_NPU_SRC_VM) += npu_project_vm.o

@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: GPL-2.0-only
+#menu "NPU drivers"
+
+menuconfig NPU_MENU
+	bool "NPU drivers"
+	default y
+
+if NPU_MENU
+
+config NPU
+        tristate "PCI driver for virtio devices"
+        help
+          Enable this to harden the device notifications and suppress
+
+config NPU_SRC_VM
+	  tristate "NPU Source project"
+	  help
+		This driver provides support for virtio based paravirtual device
+		drivers over PCI.  This requires that your VMM has appropriate PCI
+		virtio backends.  Most QEMU based VMMs should support these devices
+		(like KVM or Xen).
+  
+		If unsure, say M.
+
+endif # NPU_MENU
+
+#endmenu

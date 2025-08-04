@@ -61,6 +61,17 @@
 			reg = <0x0 0x7ff00000 0x0 0x100000>;
 			no-map;
 		};
+
+		npu_region: npu@a0001000 {
+			reg = <0x0 0x7fe00000 0x0 0x100000>;
+			no-map;
+		};
+	};
+
+	npu: npu {
+		compatible = "xil,npu_mem";
+		reg = <0x0 0x7fe00000 0x0 0x100000>;
+		status = "okay";
 	};
 
 	gpio-keys {
