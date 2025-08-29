@@ -495,10 +495,11 @@ static int rpmsg_chrdev_probe(struct rpmsg_device *rpdev)
 	chinfo.src = rpdev->src;
 	chinfo.dst = rpdev->dst;
 
+	pr_info("line 498\n");
 	eptdev = rpmsg_chrdev_eptdev_alloc(rpdev, dev);
 	if (IS_ERR(eptdev))
 		return PTR_ERR(eptdev);
-
+	pr_info("line 502\n");
 	/* Set the default_ept to the rpmsg device endpoint */
 	eptdev->default_ept = rpdev->ept;
 
@@ -522,6 +523,7 @@ static void rpmsg_chrdev_remove(struct rpmsg_device *rpdev)
 
 static struct rpmsg_device_id rpmsg_chrdev_id_table[] = {
 	{ .name	= "rpmsg-raw" },
+	{ .name	= "rpmsg-zynqmp-r50-channel" },
 	{ },
 };
 

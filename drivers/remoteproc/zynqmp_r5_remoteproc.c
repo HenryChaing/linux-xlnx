@@ -916,6 +916,13 @@ static void handle_event_notified(struct work_struct *work)
  */
 static void xlnx_rpu_mb_rx_cb(struct mbox_client *cl, void *msg)
 {
+	pr_info("--- xlnx_rpu_mb_rx_cb ---\n");
+	pr_info("--- xlnx_rpu_mb_rx_cb ---\n");
+	pr_info("--- xlnx_rpu_mb_rx_cb ---\n");
+	pr_info("--- xlnx_rpu_mb_rx_cb ---\n");
+	pr_info("--- xlnx_rpu_mb_rx_cb ---\n");
+	pr_info("--- xlnx_rpu_mb_rx_cb ---\n");
+	
 	struct xlnx_rpu_rproc *z_rproc;
 
 	z_rproc = container_of(cl, struct xlnx_rpu_rproc, rx_mc);
@@ -987,12 +994,12 @@ static int xlnx_rpu_setup_mbox(struct xlnx_rpu_rproc *z_rproc,
 	INIT_WORK(&z_rproc->mbox_work, handle_event_notified);
 
 	/* Request TX and RX channels */
-	z_rproc->tx_chan = mbox_request_channel_byname(&z_rproc->tx_mc, "tx");
-	if (IS_ERR(z_rproc->tx_chan)) {
-		dev_err(z_rproc->dev, "failed to request mbox tx channel.\n");
-		z_rproc->tx_chan = NULL;
-		return -EINVAL;
-	}
+	// z_rproc->tx_chan = mbox_request_channel_byname(&z_rproc->tx_mc, "tx");
+	// if (IS_ERR(z_rproc->tx_chan)) {
+	// 	dev_err(z_rproc->dev, "failed to request mbox tx channel.\n");
+	// 	z_rproc->tx_chan = NULL;
+	// 	return -EINVAL;
+	// }
 
 	z_rproc->rx_chan = mbox_request_channel_byname(&z_rproc->rx_mc, "rx");
 	if (IS_ERR(z_rproc->rx_chan)) {
@@ -1026,6 +1033,8 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 			  const struct xlnx_rpu_soc_data *data,
 			  struct xlnx_rpu_rproc **z_rproc)
 {
+	pr_info("--------------- xlnx_rpu_probe ---------------------\n");
+	
 	struct device *dev = &pdev->dev;
 	struct device_node *rsctbl_node;
 	int ret, r5_entries, pnode_id;
@@ -1039,6 +1048,7 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 				 NULL, sizeof(struct xlnx_rpu_rproc));
 	if (!rproc) {
 		ret = -ENOMEM;
+		pr_info("--------------- xlnx_rpu_probe 1044 ---------------------\n");
 		goto error;
 	}
 
@@ -1048,11 +1058,15 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 	(*z_rproc)->dev = dev;
 	/* Set up DMA mask */
 	ret = dma_set_coherent_mask(dev, DMA_BIT_MASK(32));
-	if (ret)
+	if (ret) {
+		pr_info("--------------- xlnx_rpu_probe 1055 ---------------------\n");
 		goto error;
+	}
+		
 
 	if (!of_get_property(node, PD_PROP, NULL)) {
 		ret = -EINVAL;
+		pr_info("--------------- xlnx_rpu_probe 1060 ---------------------\n");
 		goto error;
 	}
 
@@ -1060,6 +1074,7 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 	r5_entries = of_count_phandle_with_args(node, PD_PROP, NULL);
 	if (r5_entries < 2) {
 		ret = -EINVAL;
+		pr_info("--------------- xlnx_rpu_probe 1068 ---------------------\n");
 		goto error;
 	}
 
@@ -1075,14 +1090,19 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 
 	if (of_property_read_bool(node, "mboxes")) {
 		ret = xlnx_rpu_setup_mbox(*z_rproc, node);
-		if (ret)
+		if (ret) {
+			pr_info("--------------- xlnx_rpu_probe 1085 ---------------------\n");
 			goto error;
+		}		
 	}
 
 	/* Add RPU remoteproc */
 	ret = devm_rproc_add(dev, rproc);
-	if (ret)
+	if (ret) {
+		pr_info("--------------- xlnx_rpu_probe 1093 ---------------------\n");
 		goto error;
+	}
+		
 
 	/*
 	 * For attach to work, the resource table must be present.
@@ -1094,6 +1114,7 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 		ret = of_address_to_resource(rsctbl_node, 0, &rsc);
 		if (ret) {
 			of_node_put(rsctbl_node);
+			pr_info("--------------- xlnx_rpu_probe 1108 ---------------------\n");
 			return ret;
 		}
 
@@ -1103,6 +1124,7 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 		ret = of_property_read_u32_index(node, RSCTBL_PROP, 1, &rsctbl_base);
 		if (ret) {
 			of_node_put(rsctbl_node);
+			pr_info("--------------- xlnx_rpu_probe 1118 ---------------------\n");
 			return ret;
 		}
 
@@ -1111,6 +1133,7 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 		    rsctbl_base > (rsc.start + size) ||
 		    (rsctbl_base + RSC_TBL_SIZE >= rsc.end)) {
 			of_node_put(rsctbl_node);
+			pr_info("--------------- xlnx_rpu_probe 1127 ---------------------\n");
 			return -EINVAL;
 		}
 
@@ -1135,9 +1158,11 @@ static int xlnx_rpu_probe(struct platform_device *pdev,
 		 * set by rproc_alloc (OFFLINE).
 		 */
 		ret = rpu_set_mode(*z_rproc, rpu_mode);
-		if (ret)
+		if (ret) {
+			pr_info("--------------- xlnx_rpu_probe 1153 ---------------------\n");
 			goto error;
-
+		}
+			
 		dev_warn(dev, "rsc tbl property not provided\n");
 		(*z_rproc)->rsc_pa = 0;
 	}
@@ -1169,6 +1194,9 @@ static int xlnx_rpu_remoteproc_probe(struct platform_device *pdev)
 	struct platform_device *child_pdev;
 	struct list_head *pos;
 	const struct xlnx_rpu_soc_data *data;
+	
+	pr_info("--------------- xlnx_rpu_remoteproc_probe ---------------------\n");
+	pr_info("--------------- xlnx_rpu_remoteproc_probe ---------------------\n");
 
 	ret = of_property_read_u32(dev->of_node, "xlnx,cluster-mode", &rpu_mode);
 	if (ret < 0 || (rpu_mode != PM_RPU_MODE_LOCKSTEP &&
@@ -1178,12 +1206,17 @@ static int xlnx_rpu_remoteproc_probe(struct platform_device *pdev)
 		return ret;
 	}
 
+	pr_info("--------------- line 1184 ---------------------\n");
+
 	dev_dbg(dev, "RPU configuration: %s\n",
 		rpu_mode == PM_RPU_MODE_LOCKSTEP ? "lockstep" : "split");
 
 	cluster = devm_kzalloc(dev, sizeof(*cluster), GFP_KERNEL);
 	if (!cluster)
 		return -ENOMEM;
+
+	pr_info("--------------- line 1193 ---------------------\n");
+
 	INIT_LIST_HEAD(cluster);
 
 	ret = devm_of_platform_populate(dev);
@@ -1192,6 +1225,8 @@ static int xlnx_rpu_remoteproc_probe(struct platform_device *pdev)
 			ret);
 		return ret;
 	}
+
+	pr_info("--------------- line 1204 ---------------------\n");
 
 	/*
 	 * SoC specific information. For now, just flag to determine if
@@ -1203,32 +1238,37 @@ static int xlnx_rpu_remoteproc_probe(struct platform_device *pdev)
 		return -ENODEV;
 	}
 
+	pr_info("--------------- line 1216 ---------------------\n");
+
 	/*
 	 * if 2 RPUs provided but one is lockstep, then we have an
 	 * invalid configuration.
 	 */
 
-	core_count = of_get_available_child_count(dev->of_node);
-	if ((rpu_mode == PM_RPU_MODE_LOCKSTEP && core_count != 1) ||
-	    core_count > data->max_rprocs)
-		return -EINVAL;
+	// core_count = of_get_available_child_count(dev->of_node);
+	// if ((rpu_mode == PM_RPU_MODE_LOCKSTEP && core_count != 1) ||
+	//     core_count > data->max_rprocs)
+	// 	return -EINVAL;
+
+	pr_info("--------------- line 1228 ---------------------\n");
 
 	/* probe each individual RPU core's remoteproc-related info */
 	for_each_available_child_of_node(dev->of_node, nc) {
 		child_pdev = of_find_device_by_node(nc);
 		if (!child_pdev) {
-			dev_err(dev, "could not get RPU core platform device\n");
+			pr_info("could not get RPU core platform device\n");
 			ret = -ENODEV;
 			goto out;
 		}
 		ret = xlnx_rpu_probe(child_pdev, nc, rpu_mode, data,
 				     &z_rproc);
-		dev_dbg(dev, "%s to probe rpu %pOF\n",
+		pr_info("%s to probe rpu %pOF\n",
 			ret ? "Failed" : "Able",
 			nc);
 		if (!z_rproc)
 			ret = -EINVAL;
 		if (ret) {
+			pr_info("line 1262\n");
 			put_device(&child_pdev->dev);
 			goto out;
 		}
@@ -1240,6 +1280,7 @@ static int xlnx_rpu_remoteproc_probe(struct platform_device *pdev)
 	platform_set_drvdata(pdev, cluster);
 	return 0;
 out:
+	pr_info("--------------- out ---------------------\n");
 	/*
 	 * undo core0 upon any failures on core1 in split-mode
 	 *

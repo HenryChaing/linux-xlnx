@@ -130,21 +130,78 @@
 		#size-cells = <2>;
 		ranges;
 
-		ipi_mailbox_pmu1: mailbox@ff9905c0 {
+		/* APU<->RPU0 IPI mailbox controller */
+		ipi_mailbox_rpu0: mailbox@ff90000 {
+			compatible = "xlnx,zynqmp-ipi-dest-mailbox";
+			reg = <0x0 0xff990600 0x0 0x20>,
+				<0x0 0xff990620 0x0 0x20>,
+				<0x0 0xff9900c0 0x0 0x20>,
+				<0x0 0xff9900e0 0x0 0x20>;
+			reg-names = "local_request_region",
+					"local_response_region",
+					"remote_request_region",
+					"remote_response_region";
+			#mbox-cells = <1>;
+			phandle = <0x07>;
+			xlnx,ipi-id = <1>;
+		};
+		
+	};
+
+#if 0
+
+	zynqmp-ipi1 {
+		compatible = "xlnx,zynqmp-ipi-mailbox";
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_SPI 35 IRQ_TYPE_LEVEL_HIGH>;
+		xlnx,ipi-id = <0>;
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		mailbox@ff990400 {
 			bootph-all;
 			compatible = "xlnx,zynqmp-ipi-dest-mailbox";
-			reg = <0x0 0xff9905c0 0x0 0x20>,
-			      <0x0 0xff9905e0 0x0 0x20>,
-			      <0x0 0xff990e80 0x0 0x20>,
-			      <0x0 0xff990ea0 0x0 0x20>;
+			reg = <0x0 0xff990600 0x0 0x20>,
+					<0x0 0xff990620 0x0 0x20>,
+					<0x0 0xff9900c0 0x0 0x20>,
+					<0x0 0xff9900e0 0x0 0x20>;
 			reg-names = "local_request_region",
-				    "local_response_region",
-				    "remote_request_region",
-				    "remote_response_region";
+					"local_response_region",
+					"remote_request_region",
+					"remote_response_region";
 			#mbox-cells = <1>;
-			xlnx,ipi-id = <4>;
+			xlnx,ipi-id = <1>;
+			phandle = <0x07>;
 		};
+
 	};
+
+	zynqmp_ipi_2: zynqmp_ipi2 {
+			compatible = "xlnx,zynqmp-ipi-mailbox";
+			interrupt-parent = <&gic>;
+			interrupts = <GIC_SPI 35 IRQ_TYPE_LEVEL_HIGH>;
+			xlnx,ipi-id = <8>;
+			#address-cells = <2>;
+			#size-cells = <2>;
+			ranges;
+
+			ipi_mailbox_pmu2: mailbox@ff990800 {
+				bootph-all;
+				compatible = "xlnx,zynqmp-ipi-dest-mailbox";
+				reg = <0x0 0xff990800 0x0 0x20>,
+						<0x0 0xff990820 0x0 0x20>,
+						<0x0 0xff9900c0 0x0 0x20>,
+						<0x0 0xff9900e0 0x0 0x20>;
+				reg-names = "local_request_region",
+						"local_response_region",
+						"remote_request_region",
+						"remote_response_region";
+				#mbox-cells = <1>;
+				xlnx,ipi-id = <1>;
+			};
+	};
+#endif
 
 	dcc: dcc {
 		compatible = "arm,dcc";
@@ -181,7 +238,7 @@
 			#power-domain-cells = <1>;
 			method = "smc";
 			bootph-all;
-
+#if 0
 			zynqmp_power: power-management {
 				bootph-all;
 				compatible = "xlnx,zynqmp-power";
@@ -190,7 +247,7 @@
 				mboxes = <&ipi_mailbox_pmu1 0>, <&ipi_mailbox_pmu1 1>;
 				mbox-names = "tx", "rx";
 			};
-
+#endif
 			soc-nvmem {
 				compatible = "xlnx,zynqmp-nvmem-fw";
 				nvmem-layout {
@@ -614,7 +671,7 @@
 
 		gem0: ethernet@ff0b0000 {
 			compatible = "xlnx,zynqmp-gem", "cdns,gem";
-			status = "disabled";
+			status = "okay";
 			interrupt-parent = <&gic>;
 			interrupts = <GIC_SPI 57 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 57 IRQ_TYPE_LEVEL_HIGH>;

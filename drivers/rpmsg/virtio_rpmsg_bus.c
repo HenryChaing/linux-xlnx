@@ -662,7 +662,6 @@ static int virtio_rpmsg_send(struct rpmsg_endpoint *ept, void *data, int len)
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
 	u32 src = ept->addr, dst = rpdev->dst;
-
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, true);
 }
 
@@ -671,7 +670,6 @@ static int virtio_rpmsg_sendto(struct rpmsg_endpoint *ept, void *data, int len,
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
 	u32 src = ept->addr;
-
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, true);
 }
 
@@ -679,7 +677,6 @@ static int virtio_rpmsg_send_offchannel(struct rpmsg_endpoint *ept, u32 src,
 					u32 dst, void *data, int len)
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
-
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, true);
 }
 
@@ -687,7 +684,6 @@ static int virtio_rpmsg_trysend(struct rpmsg_endpoint *ept, void *data, int len)
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
 	u32 src = ept->addr, dst = rpdev->dst;
-
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, false);
 }
 
@@ -696,7 +692,6 @@ static int virtio_rpmsg_trysendto(struct rpmsg_endpoint *ept, void *data,
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
 	u32 src = ept->addr;
-
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, false);
 }
 
@@ -704,7 +699,6 @@ static int virtio_rpmsg_trysend_offchannel(struct rpmsg_endpoint *ept, u32 src,
 					   u32 dst, void *data, int len)
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
-
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, false);
 }
 
@@ -801,6 +795,7 @@ static void rpmsg_recv_done(struct virtqueue *rvq)
 
 	msg = virtqueue_get_buf(rvq, &len);
 	if (!msg) {
+		// virtqueue_notify(vrp->rvq);
 		dev_err(dev, "uhm, incoming signal, but no used buffer ?\n");
 		return;
 	}
@@ -919,6 +914,7 @@ static int rpmsg_probe(struct virtio_device *vdev)
 		virtqueue_get_vring_size(vrp->svq));
 
 	/* we need less buffers if vrings are small */
+	// 256 (RPMSG_NUM_BUFS) < 256 (MAX_RPMSG_NUM_BUFS / 2) --> false 
 	if (virtqueue_get_vring_size(vrp->rvq) < MAX_RPMSG_NUM_BUFS / 2)
 		vrp->num_bufs = virtqueue_get_vring_size(vrp->rvq) * 2;
 	else

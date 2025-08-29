@@ -324,8 +324,18 @@ static int __mbox_bind_client(struct mbox_chan *chan, struct mbox_client *cl)
 	unsigned long flags;
 	int ret;
 
-	if (chan->cl || !try_module_get(chan->mbox->dev->driver->owner)) {
-		dev_dbg(dev, "%s: mailbox not free\n", __func__);
+	// if (chan->cl || !try_module_get(chan->mbox->dev->driver->owner)) {
+	// 	pr_info("%s: mailbox not free\n", __func__);
+	// 	return -EBUSY;
+	// }
+
+	if (chan->cl) {
+		pr_info("%s: mailbox not free 1\n", __func__);
+		return -EBUSY;
+	}
+
+	if (!try_module_get(chan->mbox->dev->driver->owner)) {
+		pr_info("%s: mailbox not free 2\n", __func__);
 		return -EBUSY;
 	}
 
@@ -345,7 +355,7 @@ static int __mbox_bind_client(struct mbox_chan *chan, struct mbox_client *cl)
 		ret = chan->mbox->ops->startup(chan);
 
 		if (ret) {
-			dev_err(dev, "Unable to startup the chan (%d)\n", ret);
+			pr_info("Unable to startup the chan (%d)\n", ret);
 			mbox_free_channel(chan);
 			return ret;
 		}
@@ -408,6 +418,8 @@ struct mbox_chan *mbox_request_channel(struct mbox_client *cl, int index)
 	struct mbox_chan *chan;
 	int ret;
 
+	pr_info("--- line 411 ---\n");
+
 	if (!dev || !dev->of_node) {
 		pr_debug("%s: No owner device node\n", __func__);
 		return ERR_PTR(-ENODEV);
@@ -415,6 +427,7 @@ struct mbox_chan *mbox_request_channel(struct mbox_client *cl, int index)
 
 	mutex_lock(&con_mutex);
 
+	pr_info("--- line 420 ---\n");
 	if (of_parse_phandle_with_args(dev->of_node, "mboxes",
 				       "#mbox-cells", index, &spec)) {
 		dev_dbg(dev, "%s: can't parse \"mboxes\" property\n", __func__);
@@ -422,14 +435,16 @@ struct mbox_chan *mbox_request_channel(struct mbox_client *cl, int index)
 		return ERR_PTR(-ENODEV);
 	}
 
+	pr_info("--- line 428 ---\n");
 	chan = ERR_PTR(-EPROBE_DEFER);
 	list_for_each_entry(mbox, &mbox_cons, node)
 		if (mbox->dev->of_node == spec.np) {
+			pr_info("--- line 432 ---\n");
 			chan = mbox->of_xlate(mbox, &spec);
 			if (!IS_ERR(chan))
 				break;
 		}
-
+	pr_info("--- line 436 ---\n");
 	of_node_put(spec.np);
 
 	if (IS_ERR(chan)) {
@@ -442,6 +457,7 @@ struct mbox_chan *mbox_request_channel(struct mbox_client *cl, int index)
 		chan = ERR_PTR(ret);
 
 	mutex_unlock(&con_mutex);
+	pr_info("--- line 449 ---\n");
 	return chan;
 }
 EXPORT_SYMBOL_GPL(mbox_request_channel);

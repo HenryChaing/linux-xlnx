@@ -236,6 +236,9 @@ EXPORT_SYMBOL_GPL(virtio_reset_device);
 
 static int virtio_dev_probe(struct device *_d)
 {
+	pr_info("--- vring_probe ---\n");
+	pr_info("--- vring_probe ---\n");
+
 	int err, i;
 	struct virtio_device *dev = dev_to_virtio(_d);
 	struct virtio_driver *drv = drv_to_virtio(dev->dev.driver);

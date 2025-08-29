@@ -66,7 +66,158 @@
 			reg = <0x0 0x7fe00000 0x0 0x100000>;
 			no-map;
 		};
+
+		rpmsg_reserved: rpmsg@7fd00000 {
+			no-map;
+			reg = <0x0 0x7fd00000 0x0 0x100000>;
+		};
+
+		rpu0vdev0vring0@3ed40000 {
+				no-map;
+				reg = <0x00 0x3ed40000 0x00 0x4000>;
+				phandle = <0x05>;
+		};
+
+		rpu0vdev0vring1@3ed44000 {
+				no-map;
+				reg = <0x00 0x3ed44000 0x00 0x4000>;
+				phandle = <0x06>;
+		};
+
+		rpu0vdev0buffer@3ed48000 {
+				no-map;
+				reg = <0x00 0x3ed48000 0x00 0x100000>;
+				phandle = <0x04>;
+		};
+
+		rproc0@3ed00000 {
+				no-map;
+				reg = <0x00 0x3ed00000 0x00 0x40000>;
+				phandle = <0x03>;
+		};
+
+		rpu0vdev0vring0@3ef40000 {
+				no-map;
+				reg = <0x00 0x3ef40000 0x00 0x4000>;
+				phandle = <0x0c>;
+		};
+
+		rpu0vdev0vring1@3ef44000 {
+				no-map;
+				reg = <0x00 0x3ef44000 0x00 0x4000>;
+				phandle = <0x0d>;
+		};
+
+		rpu0vdev0buffer@3ef48000 {
+				no-map;
+				reg = <0x00 0x3ef48000 0x00 0x100000>;
+				phandle = <0x0b>;
+		};
+
+		rproc1@3ef00000 {
+				no-map;
+				reg = <0x00 0x3ef00000 0x00 0x40000>;
+				phandle = <0x0a>;
+		};
+
 	};
+
+	tcm_0a@ffe00000 {
+			no-map;
+			reg = <0x00 0xffe00000 0x00 0x10000>;
+			status = "okay";
+			compatible = "mmio-sram";
+			power-domains = <0xffffffff 0x0f>;
+			phandle = <0x01>;
+	};
+
+	tcm_0b@ffe20000 {
+			no-map;
+			reg = <0x00 0xffe20000 0x00 0x10000>;
+			status = "okay";
+			compatible = "mmio-sram";
+			power-domains = <0xffffffff 0x10>;
+			phandle = <0x02>;
+	};
+
+	tcm_0a@ffe90000 {
+			no-map;
+			reg = <0x00 0xffe90000 0x00 0x10000>;
+			status = "okay";
+			compatible = "mmio-sram";
+			power-domains = <0xffffffff 0x11>;
+			phandle = <0x08>;
+	};
+
+	tcm_0b@ffeb0000 {
+			no-map;
+			reg = <0x00 0xffeb0000 0x00 0x10000>;
+			status = "okay";
+			compatible = "mmio-sram";
+			power-domains = <0xffffffff 0x12>;
+			phandle = <0x09>;
+	};
+
+
+	r5fss@ff9a0000 {
+		compatible = "xlnx,zynqmp-r5-remoteproc";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+		reg = <0x0 0xff9a0000 0x0 0x10000>;
+		xlnx,cluster-mode = <0>;
+
+		r5f@0 {
+				compatible = "xilinx,r5f";
+				#address-cells = <0x02>;
+				#size-cells = <0x02>;
+				ranges;
+				sram = <0x01 0x02>;
+				memory-region = <0x03 0x04 0x05 0x06>;
+				power-domains = <0xffffffff 0x07>;
+				// mboxes = <0x07 0x00 0x07 0x01>;
+				// mbox-names = "tx\0rx";
+				// mboxes = <0x07 0x00 0x07 0x01>;
+				// mbox-names = "tx","rx";
+				phandle = <0x0f>;
+		};
+
+		r5f@1 {
+				compatible = "xilinx,r5f";
+				#address-cells = <0x02>;
+				#size-cells = <0x02>;
+				ranges;
+				sram = <0x08 0x09>;
+				memory-region = <0x0a 0x0b 0x0c 0x0d>;
+				power-domains = <0xffffffff 0x08>;
+				// mboxes = <0x0e 0x00 0x0e 0x01>;
+				// mbox-names = "tx\0rx";
+				phandle = <0x10>;
+		};
+	};
+
+	rpmsg: rpmsg {
+		compatible = "xilinx,zynqmp-rpmsg";
+		vdev-nums = <1>;
+		mboxes = <0x07 0x00 0x07 0x01>;
+		mbox-names = "tx","rx";
+		reg = <0x0 0x3ed40000 0x0 0x10000>;
+		status = "okay";
+	};
+
+
+#if 0
+	r5f_0 {
+		compatible = "xilinx,r5f";
+		memory-region = <0x03 0x04 0x05 0x06>;
+		power-domains = <0xffffffff 0x7>;
+	};
+	r5f_1 {
+		compatible = "xilinx,r5f";
+		memory-region = <0x0a 0x0b 0x0c 0x0d>;
+		power-domains = <0xffffffff 0x8>;
+	};
+#endif
 
 	npu: npu {
 		compatible = "xil,npu_mem";

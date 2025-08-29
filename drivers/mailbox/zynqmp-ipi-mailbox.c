@@ -89,6 +89,7 @@ struct zynqmp_ipi_mchan {
 	unsigned int chan_type;
 };
 
+/* declaration */
 struct zynqmp_ipi_mbox;
 
 typedef int (*setup_ipi_fn)(struct zynqmp_ipi_mbox *ipi_mbox, struct device_node *node);
@@ -105,6 +106,7 @@ typedef int (*setup_ipi_fn)(struct zynqmp_ipi_mbox *ipi_mbox, struct device_node
  * @irq:                  IPI agent interrupt ID
  * @setup_ipi_fn:         Function Pointer to set up IPI Channels
  */
+ /* definition */
 struct zynqmp_ipi_mbox {
 	struct zynqmp_ipi_pdata *pdata;
 	struct device dev;
@@ -187,8 +189,14 @@ static irqreturn_t zynqmp_ipi_interrupt(int irq, void *data)
 		ipi_mbox = &pdata->ipi_mboxes[i];
 		mchan = &ipi_mbox->mchans[IPI_MB_CHNL_RX];
 		chan = &ipi_mbox->mbox.chans[IPI_MB_CHNL_RX];
-		zynqmp_ipi_fw_call(ipi_mbox, arg0, arg3, &res);
-		ret = (int)(res.a0 & 0xFFFFFFFF);
+
+		arg0 = SMC_IPI_MAILBOX_ACK;
+		zynqmp_ipi_fw_call(ipi_mbox, arg0, IPI_SMC_ACK_EIRQ_MASK, &res);
+		
+		// zynqmp_ipi_fw_call(ipi_mbox, arg0, arg3, &res);
+		// ret = (int)(res.a0 & 0xFFFFFFFF);
+		ret = 2;
+
 		if (ret > 0 && ret & IPI_MB_STATUS_RECV_PENDING) {
 			if (mchan->is_opened) {
 				msg = mchan->rx_buf;
@@ -199,6 +207,11 @@ static irqreturn_t zynqmp_ipi_interrupt(int irq, void *data)
 				}
 				mbox_chan_received_data(chan, (void *)msg);
 				status = IRQ_HANDLED;
+				
+				// struct mbox_chan *chan_tx = &ipi_mbox->mbox.chans[IPI_MB_CHNL_TX];
+				// ipi_mbox->mbox.ops->send_data(chan_tx, msg);
+				// *(msg->data) = 'b';
+				// ipi_mbox->mbox.ops->send_data(chan, msg); 
 			}
 		}
 	}
@@ -335,6 +348,7 @@ static int zynqmp_ipi_send_data(struct mbox_chan *chan, void *data)
 		}
 		if (msg && msg->len && mchan->resp_buf)
 			memcpy_toio(mchan->resp_buf, msg->data, msg->len);
+		pr_info("--- SMC_IPI_MAILBOX_ACK ---\n");
 		arg0 = SMC_IPI_MAILBOX_ACK;
 		zynqmp_ipi_fw_call(ipi_mbox, arg0, IPI_SMC_ACK_EIRQ_MASK,
 				   &res);
@@ -947,7 +961,7 @@ static int zynqmp_ipi_probe(struct platform_device *pdev)
 		ret = zynqmp_ipi_mbox_probe(mbox, nc);
 		if (ret) {
 			of_node_put(nc);
-			dev_err(dev, "failed to probe subdev.\n");
+			pr_info("failed to probe subdev.\n");
 			ret = -EINVAL;
 			goto free_mbox_dev;
 		}
@@ -974,7 +988,7 @@ static int zynqmp_ipi_probe(struct platform_device *pdev)
 		ret = platform_get_irq(pdev, 0);
 		if (ret < 0)
 			goto free_mbox_dev;
-
+		pr_info("zynqmp_ipi_probe line 986, irq number : %d\n", ret);
 		pdata->irq = ret;
 		ret = devm_request_irq(dev, pdata->irq, zynqmp_ipi_interrupt,
 				       IRQF_SHARED, dev_name(dev), pdata);

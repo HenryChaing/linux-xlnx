@@ -1007,6 +1007,9 @@ static void virtqueue_vring_init_split(struct vring_virtqueue_split *vring_split
 
 	vring_split->avail_flags_shadow = 0;
 	vring_split->avail_idx_shadow = 0;
+	vring_split->vring.avail->idx = 0;
+	vring_split->vring.used->idx = 0;
+	vring_split->vring.used->flags = 0;
 
 	/* No callback?  Tell other side not to bother us. */
 	if (!vq->vq.callback) {

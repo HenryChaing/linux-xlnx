@@ -568,13 +568,13 @@ static int rpmsg_dev_probe(struct device *dev)
 		goto destroy_ept;
 	}
 
-	if (ept && rpdev->ops->announce_create) {
-		err = rpdev->ops->announce_create(rpdev);
-		if (err) {
-			dev_err(dev, "failed to announce creation\n");
-			goto remove_rpdev;
-		}
-	}
+	// if (ept && rpdev->ops->announce_create) {
+	// 	err = rpdev->ops->announce_create(rpdev);
+	// 	if (err) {
+	// 		dev_err(dev, "failed to announce creation\n");
+	// 		goto remove_rpdev;
+	// 	}
+	// }
 
 	return 0;
 

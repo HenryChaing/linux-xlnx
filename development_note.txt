@@ -1,0 +1,439 @@
+---
+
+change power domain in device tree, differient than desrcibe in linux-xlnx document.  https://github.com/Xilinx/linux-xlnx/blob/master/Documentation/devicetree/bindings/remoteproc/xlnx%2Czynqmp-r5fss.yaml
+
+---
+
+add gem0 status to "okay" in dts, add CONFIG_NET_VENDOR_CADENCE=y for ethernet, add dropbear at buildroot.
+
+---
+
+refer to UG1186 https://docs.amd.com/r/en-US/ug1186-zynq-openamp-gsg/Components-in-OpenAMP chapter, know the software stack.
+
+---
+
+decide platform_driver or remoteproc_virtio register virtio device.
+ 
+choose platform driver for the easy way.
+
+---
+
+`struct virtio_config_ops` in include/virtio_config.h `find_vqs` definition has changed from 4.9 to 6.2 version.
+
+commit changes :https://github.com/Xilinx/linux-xlnx/commit/a10fba0377145fccefea4dc4dd5915b7ed87e546
+
+---
+
+kernel panic:
+
+[    4.286637] Unable to handle kernel paging request at virtual address ffffffc0818a8000
+[    4.294545] Mem abort info:
+[    4.297331]   ESR = 0x0000000096000061
+[    4.301076]   EC = 0x25: DABT (current EL), IL = 32 bits
+[    4.306375]   SET = 0, FnV = 0
+[    4.309422]   EA = 0, S1PTW = 0
+[    4.312555]   FSC = 0x21: alignment fault
+[    4.316562] Data abort info:
+[    4.319430]   ISV = 0, ISS = 0x00000061, ISS2 = 0x00000000
+[    4.324907]   CM = 0, WnR = 1, TnD = 0, TagAccess = 0
+[    4.329950]   GCS = 0, Overlay = 0, DirtyBit = 0, Xs = 0
+[    4.335254] swapper pgtable: 4k pages, 39-bit VAs, pgdp=00000000191e1000
+[    4.341946] [ffffffc0818a8000] pgd=1000000800018003, p4d=1000000800018003, pud=1000000800018003, pmd=1000000801a75003, pte=006800007fd00f13
+[    4.354464] Internal error: Oops: 0000000096000061 [#1] SMP
+[    4.360023] Modules linked in:
+[    4.363063] CPU: 1 PID: 1 Comm: swapper/0 Not tainted 6.6.0-gd8528968a1b3-dirty #48
+[    4.370708] Hardware name: ZynqMP KV260 revB (DT)
+[    4.375396] pstate: 40000005 (nZcv daif -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[    4.382348] pc : __memset+0x16c/0x188
+[    4.386002] lr : xlnx_rpmsg_find_vqs+0xec/0x2dc
+[    4.390525] sp : ffffffc08003b750
+[    4.393823] x29: ffffffc08003b760 x28: ffffffecb3a5a7b4 x27: ffffffecb4129120
+[    4.400949] x26: ffffffecb45482c0 x25: ffffffecb3f1c318 x24: ffffffc08003b868
+[    4.408076] x23: ffffffc08003b878 x22: ffffffecb4547f88 x21: 0000000000000000
+[    4.415202] x20: ffffff88008f4080 x19: 0000000000000000 x18: 0000000000000006
+[    4.422328] x17: 3830646637783020 x16: 31676e697276202c x15: ffffffc08003b340
+[    4.429455] x14: ffffffc080000000 x13: 0000000000007fff x12: ffffffecb42bf978
+[    4.436581] x11: ffffffecb42bf9a0 x10: 0000000000000000 x9 : 0000000000000000
+[    4.443707] x8 : ffffffc0818a8000 x7 : 0000000000000000 x6 : 000000000000003f
+[    4.450834] x5 : 0000000000000040 x4 : 0000000000000000 x3 : 0000000000000004
+[    4.457960] x2 : 0000000000002fc0 x1 : 0000000000000000 x0 : ffffffc0818a8000
+[    4.465087] Call trace:
+[    4.467517]  __memset+0x16c/0x188
+[    4.470824]  rpmsg_probe+0xec/0x3cc
+[    4.474305]  virtio_dev_probe+0x1b8/0x25c
+
+---
+
+add menuconfig Kernel Hacking - Debug Info
+
+then the vmlinux has debug info, and can use addr2line to detect occured error line.
+
+CONFIG_DEBUG_INFO_DWARF5=y
+
+---
+
+The ioremap() return address used memset() at the origin source code, I removed it for the previous kernel panic, because the virt. address
+do not have the mapping phy. memory or swap space (mean segamentation fault).
+
+    memset(rpvq->addr, 0, RPMSG_RING_SIZE);
+
+---
+
+remove the PWM from linux device tree, the only channel can support remoteproc for mailbox-client.
+
+---
+
+$ errno -l
+
+find -22 -> EINVAL 22 Invalid argument
+
+z_rpmsg->rx_chan = mbox_request_channel_byname(&z_rpmsg->rx_mc, "rx");
+    if (IS_ERR(z_rpmsg->rx_chan)) {
+        dev_err(z_rpmsg->dev, "failed to request mbox rx channel.\n");
+        z_rpmsg->rx_chan = NULL;
+        return -EINVAL;
+    }
+
+cause:
+if (!of_get_property(np, "mbox-names", NULL)) {
+		dev_err(cl->dev,
+			"%s() requires an \"mbox-names\" property\n", __func__);
+		return ERR_PTR(-EINVAL);
+	}
+---
+
+[   32.403099] --- mbox_chan_received_data ---
+[   32.407250] --- line 164 ---
+[   32.410106] Unable to handle kernel execute from non-executable memory at virtual address ffffffdf3b098c20
+[   32.419714] Mem abort info:
+[   32.422482]   ESR = 0x000000008600000f
+[   32.426202]   EC = 0x21: IABT (current EL), IL = 32 bits
+[   32.431479]   SET = 0, FnV = 0
+[   32.434506]   EA = 0, S1PTW = 0
+[   32.437620]   FSC = 0x0f: level 3 permission fault
+[   32.442378] swapper pgtable: 4k pages, 39-bit VAs, pgdp=00000000191e1000
+[   32.449047] [ffffffdf3b098c20] pgd=100000087ffff003, p4d=100000087ffff003, pud=100000087ffff003, pmd=100000087fffa003, pte=0078000019498f03
+[   32.461522] Internal error: Oops: 000000008600000f [#1] SMP
+[   32.467066] Modules linked in:
+[   32.470095] CPU: 0 PID: 0 Comm: swapper/0 Not tainted 6.6.0-gd8528968a1b3-dirty #73
+[   32.477713] Hardware name: ZynqMP KV260 revB (DT)
+[   32.482385] pstate: 600000c5 (nZCv daIF -PAN -UAO -TCO -DIT -SSBS BTYPE=--)
+[   32.489313] pc : 0xffffffdf3b098c20
+[   32.492782] lr : mbox_chan_received_data+0x4c/0x5c
+[   32.497557] sp : ffffffc080003e50
+[   32.500844] x29: ffffffc080003e50 x28: ffffff88000cf978 x27: ffffff88001c3080
+[   32.507945] x26: ffffff88001c3080 x25: 0000000000000400 x24: 0000000000000020
+[   32.515047] x23: 0000000000000002 x22: ffffffdf3ad427b8 x21: ffffff88003d3448
+[   32.522149] x20: ffffff88003d3440 x19: ffffff88000cf978 x18: 0000000000000006
+[   32.529250] x17: ffffffa9448a9000 x16: ffffffc080000000 x15: ffffffc080003900
+[   32.536352] x14: 0000000000000000 x13: ffffffdf3b0a9ed0 x12: 00000000000004ce
+[   32.543454] x11: 000000000000019a x10: ffffffdf3b0d5ed0 x9 : ffffffdf3b0a9ed0
+[   32.550556] x8 : 00000000fffff7ff x7 : ffffffdf3b0d5ed0 x6 : 80000000fffff800
+[   32.557657] x5 : 0000000000005ff4 x4 : 0000000000000000 x3 : 0000000000000000
+[   32.564759] x2 : ffffffdf3b098c20 x1 : ffffff88003d3440 x0 : ffffffc08003bb48
+[   32.571861] Call trace:
+[   32.574283]  0xffffffdf3b098c20
+[   32.577397]  zynqmp_ipi_interrupt+0x140/0x1e0
+[   32.581730]  __handle_irq_event_percpu+0x48/0x13c
+
+
+---
+
+[   14.790323] --- chan->cl->tx_tout 1146880 ---
+
+I store 1234 in this case;
+
+---
+
+struct xlnx_rpmsg_mbox zynqmp_rpmsg_mailbox;
+
+to
+
+struct xlnx_rpmsg_mbox *zynqmp_rpmsg_mailbox = devm_kzalloc(&pdev->dev, sizeof(struct xlnx_rpmsg_mbox), GFP_KERNEL);
+    if (!zynqmp_rpmsg_mailbox)
+        return -ENOMEM;
+
+solve the problem above 2 problem.
+
+---
+
+call virtqueue_notify at virtqueue_callback to test ipi tx channel, the `vq->broken` attribute make the notify false.
+I comment that line for temporarily use.
+
+---
+
+
+--- zephyr ---
+
+ccache /home/xilinx-kv/zephyr-sdk-0.17.0/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc -DKERNEL -DK_HEAP_MEM_POOL_SIZE=0 -DPICOLIBC_DOUBLE_PRINTF_SCANF -D__LINUX_ERRNO_EXTENSIONS__ -D__PROGRAM_START -D__ZEPHYR__=1 -I/home/xilinx-kv/zephyrproject/build/zephyr/include/generated/zephyr -I/home/xilinx-kv/zephyrproject/zephyr/include -I/home/xilinx-kv/zephyrproject/build/zephyr/include/generated -I/home/xilinx-kv/zephyrproject/zephyr/soc/xlnx/zynqmp -I/home/xilinx-kv/zephyrproject/zephyr/soc/xlnx/zynqmp/. -I/home/xilinx-kv/zephyrproject/modules/hal/cmsis/CMSIS/Core_R/Include -I/home/xilinx-kv/zephyrproject/zephyr/modules/cmsis/. -I/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/include -I/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/include/platform/zynqmp_r5 -I/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/include/environment/zephyr -isystem /home/xilinx-kv/zephyrproject/zephyr/lib/libc/common/include -fno-strict-aliasing -Os -imacros /home/xilinx-kv/zephyrproject/build/zephyr/include/generated/zephyr/autoconf.h -fno-common -g -gdwarf-4 -fdiagnostics-color=always -mcpu=cortex-r5 -mthumb -mabi=aapcs -mfpu=vfpv3-d16 -mfloat-abi=hard -mfp16-format=ieee -mtp=soft --sysroot=/home/xilinx-kv/zephyr-sdk-0.17.0/arm-zephyr-eabi/arm-zephyr-eabi -imacros /home/xilinx-kv/zephyrproject/zephyr/include/zephyr/toolchain/zephyr_stdint.h -Wall -Wformat -Wformat-security -Wno-format-zero-length -Wdouble-promotion -Wno-pointer-sign -Wpointer-arith -Wexpansion-to-defined -Wno-unused-but-set-variable -Werror=implicit-int -fno-pic -fno-pie -fno-asynchronous-unwind-tables -ftls-model=local-exec -fno-reorder-functions --param=min-pagesize=0 -fno-defer-pop -fmacro-prefix-map=/home/xilinx-kv/zephyrproject/my-app/app=CMAKE_SOURCE_DIR -fmacro-prefix-map=/home/xilinx-kv/zephyrproject/zephyr=ZEPHYR_BASE -fmacro-prefix-map=/home/xilinx-kv/zephyrproject=WEST_TOPDIR -ffunction-sections -fdata-sections -specs=picolibc.specs -std=c99 -MD -MT modules/rpmsg-lite/CMakeFiles/rpmsg_lite.dir/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/rpmsg_lite/porting/platform/zynqmp_r5/rpmsg_platform_zephyr_ipm.c.obj -MF modules/rpmsg-lite/CMakeFiles/rpmsg_lite.dir/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/rpmsg_lite/porting/platform/zynqmp_r5/rpmsg_platform_zephyr_ipm.c.obj.d -o modules/rpmsg-lite/CMakeFiles/rpmsg_lite.dir/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/rpmsg_lite/porting/platform/zynqmp_r5/rpmsg_platform_zephyr_ipm.c.obj -c /home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/rpmsg_lite/porting/platform/zynqmp_r5/rpmsg_platform_zephyr_ipm.c
+In file included from /home/xilinx-kv/zephyrproject/zephyr/include/zephyr/toolchain/gcc.h:98,
+                 from /home/xilinx-kv/zephyrproject/zephyr/include/zephyr/toolchain.h:52,
+                 from /home/xilinx-kv/zephyrproject/zephyr/include/zephyr/kernel_includes.h:23,
+                 from /home/xilinx-kv/zephyrproject/zephyr/include/zephyr/kernel.h:17,
+                 from /home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/include/environment/zephyr/rpmsg_env_specific.h:30,
+                 from /home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/include/rpmsg_env.h:84,
+                 from /home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/rpmsg_lite/porting/platform/zynqmp_r5/rpmsg_platform_zephyr_ipm.c:10:
+/home/xilinx-kv/zephyrproject/zephyr/include/zephyr/device.h:96:41: error: '__device_dts_ord_DT_CHOSEN_zephyr_ipc_ORD' undeclared here (not in a function)
+   96 | #define DEVICE_NAME_GET(dev_id) _CONCAT(__device_, dev_id)
+      |                                         ^~~~~~~~~
+/home/xilinx-kv/zephyrproject/zephyr/include/zephyr/toolchain/common.h:137:26: note: in definition of macro '_DO_CONCAT'
+  137 | #define _DO_CONCAT(x, y) x ## y
+      |                          ^
+/home/xilinx-kv/zephyrproject/zephyr/include/zephyr/device.h:96:33: note: in expansion of macro '_CONCAT'
+   96 | #define DEVICE_NAME_GET(dev_id) _CONCAT(__device_, dev_id)
+      |                                 ^~~~~~~
+/home/xilinx-kv/zephyrproject/zephyr/include/zephyr/device.h:263:37: note: in expansion of macro 'DEVICE_NAME_GET'
+  263 | #define DEVICE_DT_NAME_GET(node_id) DEVICE_NAME_GET(Z_DEVICE_DT_DEV_ID(node_id))
+      |                                     ^~~~~~~~~~~~~~~
+/home/xilinx-kv/zephyrproject/zephyr/include/zephyr/device.h:280:34: note: in expansion of macro 'DEVICE_DT_NAME_GET'
+  280 | #define DEVICE_DT_GET(node_id) (&DEVICE_DT_NAME_GET(node_id))
+      |                                  ^~~~~~~~~~~~~~~~~~
+/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/rpmsg_lite/porting/platform/zynqmp_r5/rpmsg_platform_zephyr_ipm.c:23:48: note: in expansion of macro 'DEVICE_DT_GET'
+   23 | static const struct device *const ipm_handle = DEVICE_DT_GET(DT_CHOSEN(zephyr_ipc));
+      |                                                ^~~~~~~~~~~~~
+[124/131] Building C object modules/rpmsg-lite/CMakeFiles/rpmsg_lite.dir/home/xilinx-kv/zephyrproject/modules/lib/rpmsg-lite/lib/rpmsg_lite/rpmsg_lite.c.obj
+ninja: build stopped: subcommand failed.
+
+---
+
+// static const struct device *const ipm_handle = DEVICE_DT_GET(DT_CHOSEN(zephyr_ipc));
+
+to
+
+static const struct device *const ipm_handle = DEVICE_DT_GET(DT_NODELABEL(rpu0_apu_mailbox));
+
+change the method to find node identifier.
+
+---
+
+[126/131] Linking C executable zephyr/zephyr_pre0.elf
+FAILED: zephyr/zephyr_pre0.elf zephyr/zephyr_pre0.map /home/xilinx-kv/zephyrproject/build/zephyr/zephyr_pre0.map 
+: && ccache /home/xilinx-kv/zephyr-sdk-0.17.0/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc  -gdwarf-4 zephyr/CMakeFiles/zephyr_pre0.dir/misc/empty_file.c.obj -o zephyr/zephyr_pre0.elf  zephyr/CMakeFiles/offsets.dir/./arch/arm/core/offsets/offsets.c.obj  -T  zephyr/linker_zephyr_pre0.cmd  -Wl,-Map=/home/xilinx-kv/zephyrproject/build/zephyr/zephyr_pre0.map  -Wl,--whole-archive  app/libapp.a  zephyr/libzephyr.a  zephyr/arch/common/libarch__common.a  zephyr/arch/arch/arm/core/libarch__arm__core.a  zephyr/arch/arch/arm/core/mpu/libarch__arm__core__mpu.a  zephyr/arch/arch/arm/core/cortex_a_r/libarch__arm__core__cortex_a_r.a  zephyr/lib/libc/picolibc/liblib__libc__picolibc.a  zephyr/lib/libc/common/liblib__libc__common.a  zephyr/drivers/interrupt_controller/libdrivers__interrupt_controller.a  zephyr/drivers/console/libdrivers__console.a  zephyr/drivers/ipm/libdrivers__ipm.a  zephyr/drivers/serial/libdrivers__serial.a  zephyr/drivers/timer/libdrivers__timer.a  modules/rpmsg-lite/librpmsg_lite.a  -Wl,--no-whole-archive  zephyr/kernel/libkernel.a  -L/home/xilinx-kv/zephyrproject/build/zephyr  zephyr/arch/common/libisr_tables.a  -mcpu=cortex-r5  -mthumb  -mabi=aapcs  -mfpu=vfpv3-d16  -mfloat-abi=hard  -mfp16-format=ieee  -mtp=soft  -fuse-ld=bfd  -Wl,--gc-sections  -Wl,--build-id=none  -Wl,--sort-common=descending  -Wl,--sort-section=alignment  -Wl,-u,_OffsetAbsSyms  -Wl,-u,_ConfigAbsSyms  -nostdlib  -static  -Wl,-X  -Wl,-N  -Wl,--orphan-handling=warn  -Wl,-no-pie  -specs=picolibc.specs  -DPICOLIBC_DOUBLE_PRINTF_SCANF -L"/home/xilinx-kv/zephyr-sdk-0.17.0/arm-zephyr-eabi/bin/../lib/gcc/arm-zephyr-eabi/12.2.0/thumb/v7+fp/hard" -lc -lgcc && cd /home/xilinx-kv/zephyrproject/build/zephyr && /usr/bin/cmake -E true
+/home/xilinx-kv/zephyr-sdk-0.17.0/arm-zephyr-eabi/bin/../lib/gcc/arm-zephyr-eabi/12.2.0/../../../../arm-zephyr-eabi/bin/ld.bfd: modules/rpmsg-lite/librpmsg_lite.a(rpmsg_env_zephyr.c.obj): in function `k_event_wait_all':
+/home/xilinx-kv/zephyrproject/build/zephyr/include/generated/zephyr/syscalls/kernel.h:900: undefined reference to `z_impl_k_event_wait_all'
+/home/xilinx-kv/zephyr-sdk-0.17.0/arm-zephyr-eabi/bin/../lib/gcc/arm-zephyr-eabi/12.2.0/../../../../arm-zephyr-eabi/bin/ld.bfd: modules/rpmsg-lite/librpmsg_lite.a(rpmsg_env_zephyr.c.obj): in function `k_event_post':
+/home/xilinx-kv/zephyrproject/build/zephyr/include/generated/zephyr/syscalls/kernel.h:810: undefined reference to `z_impl_k_event_post'
+/home/xilinx-kv/zephyr-sdk-0.17.0/arm-zephyr-eabi/bin/../lib/gcc/arm-zephyr-eabi/12.2.0/../../../../arm-zephyr-eabi/bin/ld.bfd: modules/rpmsg-lite/librpmsg_lite.a(rpmsg_env_zephyr.c.obj): in function `k_event_init':
+/home/xilinx-kv/zephyrproject/build/zephyr/include/generated/zephyr/syscalls/kernel.h:793: undefined reference to `z_impl_k_event_init'
+collect2: error: ld returned 1 exit status
+ninja: build stopped: subcommand failed.
+FATAL ERROR: command exited with status 1: /usr/bin/cmake --build /home/xilinx-kv/zephyrproject/build
+
+
+---
+
+they are implemented in zephyr/kernel/events.c , but config_event defaultly not set, so I add config to prj.conf to solve this problem.
+
+---
+
+printf("avail_idx: %d\n", avail_idx);
+
+to
+
+printf("avail_idx: %d\n", *avail_idx);
+
+---
+
+ring_info[0].phy_addr: 3ed40000
+vr->used: 3ed42c30
+-> offset: 2c30     (not aligned with 4096)
+
+[    4.319723] vring0: phys 0x3ed40000, virt 0x8187c000
+[    4.324685] vr->used: 8187e000
+-> offset: 2000
+
+---
+
+changes aligned both to 4096
+--> used_idx: 140 (zephyr side used ring idx)
+
+---
+
+rpmsg-bus match (name service)
+
+ static struct rpmsg_device_id rpmsg_chrdev_id_table[] = {
++	{ .name	= "rpmsg-ns-channel" },
+	{ },
+ };
+
+---
+
+remote name service announce -> linux recv callback -> linux name service endpoint callback -> register channel (rpmsg device) .
+
+-> rpmsg char registered (rpmsg driver) -> match (driver id name and device id name (name service name)) -> host can send message by /dev/rpmsg0 .
+
+---
+
+set linux name service endpoint src from ANY to 30 (same from remote endpoint port)
+
+---
+
+struct xlnx_ipi_data {
+	size_t len;
+	void *user_data;
+	uint8_t data[];
+};
+
+print pointer value:
+printk("--- %d ---\n", msg->data); 
+
+
+continous data copy to integer valuable:
+int result = 0;
+memcpy(&result,msg->data,32);
+printk("--- %d ---\n", result);
+
+fix problem.
+---
+
+ipm_callback polymorphism
+
+if (cdev_data->ipm_callback) {
+    cdev_data->ipm_callback(cdev, cdev_data->user_data,
+                cdev_conf->remote_ipi_id, msg);
+}
+
+to
+
+if (cdev_data->ipm_callback) {
+    cdev_data->ipm_callback(cdev, cdev_data->user_data,
+                cdev_conf->remote_ipi_id, &result);
+}
+
+the callback env_zephyr implemented need data value.
+
+---
+
+ipm->callback bitops:
+
+x & 0x01 == 1 -> test 1U
+x & 0x01 == 0 -> test 0U
+
+---
+
+struct bus_type probe variable:
+
+the probe function is the callback function when driver probe occured.
+
+the original behavior is we not expected for:
+
+	if (ept && rpdev->ops->announce_create) {
+		err = rpdev->ops->announce_create(rpdev);
+		if (err) {
+			dev_err(dev, "failed to announce creation\n");
+			goto remove_rpdev;
+		}
+	}
+
+removed these statement solved the problem.
+
+---
+
+init. split ring idx and flags:
+
+static void virtqueue_vring_init_split(struct vring_virtqueue_split *vring_split,
+				       struct vring_virtqueue *vq)
+{
+	struct virtio_device *vdev;
+
+	vdev = vq->vq.vdev;
+
+	vring_split->avail_flags_shadow = 0;
+	vring_split->avail_idx_shadow = 0;
++	vring_split->vring.avail->idx = 0;
++	vring_split->vring.used->idx = 0;
++	vring_split->vring.used->flags = 0;
+
+	/* No callback?  Tell other side not to bother us. */
+	if (!vq->vq.callback) {
+		vring_split->avail_flags_shadow |= VRING_AVAIL_F_NO_INTERRUPT;
+		if (!vq->event)
+ 			vring_split->vring.avail->flags = cpu_to_virtio16(vdev,
+ 					vring_split->avail_flags_shadow);
+ 	}
+}
+
+----
+
+vring0 vring1 alignment
+
+#define VRING_SIZE 0x8000
+
+---
+
+temporary ISR umplementation:
+
++		arg0 = SMC_IPI_MAILBOX_ACK;
++		zynqmp_ipi_fw_call(ipi_mbox, arg0, IPI_SMC_ACK_EIRQ_MASK, &res);
+		pr_info("--------------- ret = %d ---------\n", ret);
+		
+-		zynqmp_ipi_fw_call(ipi_mbox, arg0, arg3, &res);
+-		ret = (int)(res.a0 & 0xFFFFFFFF);
++		ret = 2;
+
+---
+
+    ret = mutex_trylock(&mu_mutex); 
+    if (ret != 0) { 
+        pr_info ("xlnx_rpmsg_notify line 296\n");
+        int vqid = vq->index;
+        mb_msg->len = sizeof(vqid);
+        memcpy(mb_msg->data, &vqid, sizeof(vqid));
+
+        ret = mbox_send_message(zynqmp_rpmsg_mailbox->tx_chan, mb_msg);
+        if (ret < 0) {
+            pr_alert("Failed to kick remote.\n");
+        } 
+        mutex_unlock(&mu_mutex); 
+
+    } else {
+        pr_info("Failed to lock\n");
+    } 
+
+---
+
+[   25.093469] shared_mem_based_address + 4*0 : 1e2fdf4
+[   25.098426] shared_mem_based_address + 4*1 : 47018a
+[   25.103296] shared_mem_based_address + 4*2 : ff6effd5
+[   25.108337] shared_mem_based_address + 4*3 : fdc9fc86
+[   25.113383] shared_mem_based_address + 4*4 : fcddfc86
+[   25.118425] shared_mem_based_address + 4*5 : fc9bfcc3
+[   25.123469] shared_mem_based_address + 4*6 : fca8fc23
+[   25.128511] shared_mem_based_address + 4*7 : 1dc00bf
+
+edian problem at npu set ioctl
+
+---
+
+buildroot part:
+
+the rootfs space default to 60M
+
+make change in config file:
+BR2_TARGET_ROOTFS_EXT2_SIZE="1G"
+
+---
+
+the sysroot headers doesnt match kernel version (6.6, 6.1)
+
+change the check function to loose condition:
+
+before changes:
+#
+# Check the specified kernel headers version actually matches the
+# version in the toolchain.
+#
+# $1: build directory
+# $2: sysroot directory
+# $3: kernel version string, in the form: X.Y
+# $4: test to do for the latest kernel version, 'strict' or 'loose'
+#     always 'strict' if this is not the latest version.
+#
+check_kernel_headers_version = \
+	if ! support/scripts/check-kernel-headers.sh $(1) $(2) $(3) \
+		$(if $(BR2_TOOLCHAIN_HEADERS_LATEST),$(4),loose); \
+	then \
+		exit 1; \
+	fi
+
+---
