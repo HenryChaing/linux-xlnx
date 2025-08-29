@@ -219,6 +219,7 @@ static long cvi_rtos_cmdqu_ioctl(struct file *filp, unsigned int cmd, unsigned l
 			ret += copy_to_user((struct cmdqu_t __user *)arg,
 					&cmdq,
 					sizeof(struct cmdqu_t));
+			ret = 0;
 			break;
 		case RTOS_NPU_SET_CTRL_VALUE:
 			// pr_info("NPU_SET_CTRL_VALUE\n");
@@ -230,6 +231,9 @@ static long cvi_rtos_cmdqu_ioctl(struct file *filp, unsigned int cmd, unsigned l
 		case RTOS_NPU_GET_CTRL_VALUE:
 			// pr_info("NPU_GET_CTRL_VALUE\n");
 			ret = newip_get_control_value(&cmdq);
+			while (!(cmdq.cmd_id & 0b110)) {
+				ret = newip_get_control_value(&cmdq);
+			}
 			ret += copy_to_user((struct cmdqu_t __user *)arg,
 					&cmdq,
 					sizeof(struct cmdqu_t));
